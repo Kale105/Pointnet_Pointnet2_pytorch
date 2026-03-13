@@ -1,0 +1,8 @@
+# FastAPI inference server
+fastapi>=0.110.0
+uvicorn[standard]>=0.27.0
+python-multipart>=0.0.6
+
+# ML / data
+numpy>=1.23.0
+torch>=2.0.0
