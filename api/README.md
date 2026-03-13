@@ -60,3 +60,57 @@ curl -X POST http://localhost:8000/infer \
 The response also includes headers:
 - `X-Prediction-Summary` — per-class point counts
 - `X-Total-Points` — total number of points processed
+
+## Cloud Deployment (GCP Cloud Run)
+
+### Prerequisites
+
+1. [Google Cloud SDK](https://cloud.google.com/sdk/docs/install) installed and authenticated
+2. A GCP project with billing enabled
+3. APIs enabled: Artifact Registry, Cloud Build, Cloud Run
+
+```bash
+gcloud auth login
+gcloud config set project YOUR_PROJECT_ID
+gcloud services enable artifactregistry.googleapis.com cloudbuild.googleapis.com run.googleapis.com
+```
+
+### Deploy
+
+```bash
+# From the project root
+chmod +x api/deploy.sh
+
+# Deploy with defaults (GPU-enabled, us-central1)
+./api/deploy.sh --checkpoint log/twinner01_sem_seg/<your_exp>/checkpoints/best_model.pth
+
+# Deploy to a specific project/region
+./api/deploy.sh \
+  --project my-gcp-project \
+  --region us-east1 \
+  --checkpoint path/to/best_model.pth
+
+# Deploy CPU-only (cheaper, no GPU)
+./api/deploy.sh --cpu-only --checkpoint path/to/best_model.pth
+```
+
+### All flags
+
+| Flag | Default | Description |
+|---|---|---|
+| `--project` | current `gcloud` project | GCP project ID |
+| `--region` | `us-central1` | Deployment region |
+| `--service` | `twinner01-api` | Cloud Run service name |
+| `--checkpoint` | `log/.../best_model.pth` | Path to trained `.pth` file |
+| `--gpu-type` | `nvidia-l4` | GPU type |
+| `--machine` | `g2-standard-4` | Machine type |
+| `--cpu-only` | — | Deploy without GPU |
+
+### After deployment
+
+The script prints the service URL. Test it with:
+
+```bash
+curl https://YOUR_SERVICE_URL/health
+curl -X POST https://YOUR_SERVICE_URL/infer -F "file=@scene.npy" -o colored.npy
+```
